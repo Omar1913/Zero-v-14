@@ -5,6 +5,8 @@ const get=(k,d)=>{try{const v=LS.getItem(P+k);return v==null?d:JSON.parse(v)}cat
 const set=(k,v)=>LS.setItem(P+k,JSON.stringify(v));
 const now=()=>new Date().toISOString().slice(0,19),rid=()=>Math.random().toString(16).slice(2,8),pad=n=>String(n).padStart(2,'0');
 const K=()=>LS.getItem(P+'key')||'';
+const cfg=()=>get('cfg',{mode:'auto',localUrl:'',bridgeUrl:''});
+const saveCfg=c=>set('cfg',{...cfg(),...c});
 const newSid=(ms=0)=>{const d=new Date(Date.now()+ms);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`};
 const DIAC=/[\u064B-\u0652\u0640]/g;
 function tok(t){t=t.toLowerCase().replace(DIAC,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');const out=new Set();
@@ -22,22 +24,44 @@ function system(q){const p=[CONST,'\n---\n# الذاكرة (استعملها ب�
  if(Object.keys(f).length)p.push('## ما أعرفه عنه\n'+Object.entries(f).map(([k,x])=>`- ${k}: ${x.value} (ثقة ${x.confidence})`).join('\n'));
  if(v.length)p.push('## مواقفي الخاصة (لا أتخلى عنها إلا بحجّة)\n'+v.map(x=>'- '+x.text).join('\n'));
  if(e.length)p.push('## حلقات سابقة ذات صلة\n'+e.map(x=>`- [${x.ts.slice(0,10)}] ${x.summary}`).join('\n'));return p.join('\n\n')}
-// ---- Gemini ----
-const client={model:null,models:[],merge:new Set()};
+
+// ---- Gemini + Local ----
+const client={model:null,models:[],merge:new Set(),provider:'Gemini'};
 async function http(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:{'x-goog-api-key':K(),'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){}
  if(!r.ok){const e=new Error('خطأ '+r.status+': '+t.slice(0,300));e.code=r.status;throw e}return j}
-async function loadModels(){if(client.models.length)return;const d=await http(BASE+'/models?pageSize=200');
+async function loadModels(){if(!K()||client.models.length)return;const d=await http(BASE+'/models?pageSize=200');
  client.models=(d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.split('/').pop()).filter(n=>!/embed|image|tts|live|audio|robotics|computer|vision|aqa|imagen|veo/.test(n)).sort()}
 const auto=()=>client.models.filter(n=>/flash/.test(n)&&!/omni/.test(n)).sort((a,b)=>{const r=n=>[/preview|exp/.test(n)?1:0,/lite/.test(n)?1:0];const x=r(a),y=r(b);return x[0]-y[0]||x[1]-y[1]||(a<b?-1:1)}).slice(0,8);
 const parts=c=>typeof c==='string'?[{text:c}]:c.map(p=>p.type==='text'?{text:p.text}:{inline_data:{mime_type:p.mime,data:p.data}});
 function body(sys,msgs,merge){const c=msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:parts(m.content)}));while(c.length&&c[0].role==='model')c.shift();
  const b={generationConfig:{maxOutputTokens:1500}};if(merge&&c.length){c[0].parts.unshift({text:sys+'\n\n---\n'});b.contents=c}else{b.system_instruction={parts:[{text:sys}]};b.contents=c}return b}
-async function ask(sys,msgs){await loadModels();const order=client.model?[client.model]:auto();if(!order.length)throw new Error('لا توجد نماذج متاحة لهذا المفتاح.');let last;
+
+async function askCloud(sys,msgs){if(!K())throw new Error('NOKEY');await loadModels();const order=client.model?[client.model]:auto();if(!order.length)throw new Error('لا توجد نماذج متاحة لهذا المفتاح.');let last;
  for(const n of order){try{const url=`${BASE}/models/${n}:generateContent`;let d;
   try{d=await http(url,body(sys,msgs,client.merge.has(n)))}catch(e){if(e.code===400&&/instruction/i.test(e.message)&&!client.merge.has(n)){client.merge.add(n);d=await http(url,body(sys,msgs,true))}else throw e}
-  if(!client.model)client.model=n;const p=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
+  if(!client.model)client.model=n;client.provider='Gemini';const p=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
   return p.map(x=>x.text||'').join('')||'(لم يصلني رد من النموذج)'}catch(e){last=e;if([403,404,429].includes(e.code)&&!client.model)continue;throw e}}
  throw new Error('جرّبت كل النماذج ولا يوجد ما تسمح به حصتك المجانية.\n'+(last?last.message:''))}
+
+async function askLocal(sys,msgs){const url=(cfg().localUrl||'').replace(/\/+$/,'');if(!url)throw new Error('اضبط رابط النموذج المحلي في الإعدادات أولاً.');
+ const flat=msgs.map(m=>({role:m.role,content:typeof m.content==='string'?m.content:m.content.map(p=>p.type==='text'?p.text:'[مرفق]').join('\n')}));
+ while(flat.length&&flat[0].role!=='user')flat.shift();
+ const r=await fetch(url+'/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model:'local',messages:[{role:'system',content:sys},...flat],max_tokens:1024,temperature:0.7})});
+ if(!r.ok)throw new Error('خطأ من النموذج المحلي '+r.status);
+ const j=await r.json();const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+ client.provider='محلي';return raw.replace(/<think>[\s\S]*?<\/think>/g,'').trim()||'(لم يصلني رد من النموذج)'}
+
+async function ask(sys,msgs){const mode=cfg().mode||'auto';
+ if(mode==='local')return askLocal(sys,msgs);
+ if(mode==='cloud')return askCloud(sys,msgs);
+ if(navigator.onLine&&K()){try{return await askCloud(sys,msgs)}catch(e){if(cfg().localUrl)return askLocal(sys,msgs);throw e}}
+ if(cfg().localUrl)return askLocal(sys,msgs);
+ return askCloud(sys,msgs)}
+
+async function bridgeCall(op,data={}){const base=(cfg().bridgeUrl||'').replace(/\/+$/,'');if(!base)return null;
+ const r=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json','X-Zero':'1'},body:JSON.stringify({op,...data})});
+ return await r.json()}
+
 // ---- الجلسات ----
 let session=[],sid;
 function loadSession(id){session=[];for(const t of get('sess.'+id,[])){session.push({role:'user',content:t.user,names:t.names||[]},{role:'assistant',content:t.zero,names:[]})}session=session.slice(-60)}
@@ -74,29 +98,33 @@ async function chat(op,d){let text=(d.text||'').trim(),files=d.files||[];const e
  let reply;try{reply=await ask(system(text),wire(session.slice(-30)))}catch(e){session.pop();if(snap)restore(snap);throw e}
  session.push({role:'assistant',content:reply,names:[]});const l=get('sess.'+sid,[]);l.push({ts:now(),user:text,zero:reply,names});set('sess.'+sid,l);
  const st=St();st.turns++;st.sid=sid;set('state',st);if(st.turns-st.last_reflect_turn>=12){try{await reflect()}catch(e){}}return{reply}}
-function state(){const f=Pf().facts;return{rules:R().rules,facts:Object.entries(f).map(([k,v])=>({key:k,...v})),views:S().views,
- history:session.slice(-60).map(m=>({role:m.role,content:m.content,names:m.names||[]})),sessions:listSessions(),episodes:get('episodes',[]).slice(-50).reverse().map(e=>({id:e.id,ts:e.ts,summary:e.summary})),provider:'Gemini',mode:null,models:client.models,model:client.model||''}}
-async function handle(d){const o={},op=d.op,need=()=>{if(!K())throw new Error('NOKEY')};
+function state(){const f=Pf().facts,c=cfg();return{rules:R().rules,facts:Object.entries(f).map(([k,v])=>({key:k,...v})),views:S().views,
+ history:session.slice(-60).map(m=>({role:m.role,content:m.content,names:m.names||[]})),sessions:listSessions(),episodes:get('episodes',[]).slice(-50).reverse().map(e=>({id:e.id,ts:e.ts,summary:e.summary})),
+ provider:client.provider||'Gemini',mode:c.mode||'auto',localUrl:c.localUrl||'',bridgeUrl:c.bridgeUrl||'',models:client.models,model:client.model||''}}
+async function handle(d){const o={},op=d.op;
  try{
-  if((op==='chat'||op==='edit')&&((d.text||'').trim()||(d.files||[]).length)){need();Object.assign(o,await chat(op,d))}
-  else if(op==='correct'&&d.text){need();o.note=await correct(d.text.trim())}
-  else if(op==='reflect'){need();const l=await reflect();o.note=l?`تأمّل: ${l.facts} حقائق، ${l.rules} قواعد مقترحة، ${l.views} مواقف.`:'الجلسة قصيرة للتأمل.'}
+  if(cfg().bridgeUrl&&['tools','tool'].includes(op)){const r=await bridgeCall(op,d);if(r)return r}
+  if((op==='chat'||op==='edit')&&((d.text||'').trim()||(d.files||[]).length)){Object.assign(o,await chat(op,d))}
+  else if(op==='correct'&&d.text){o.note=await correct(d.text.trim())}
+  else if(op==='reflect'){const l=await reflect();o.note=l?`تأمّل: ${l.facts} حقائق، ${l.rules} قواعد مقترحة، ${l.views} مواقف.`:'الجلسة قصيرة للتأمل.'}
   else if(op==='approve')setRuleStatus(d.id,'active');
   else if(op==='reject')setRuleStatus(d.id,'rejected');
   else if(op==='forget')forget(d.id);
   else if(op==='delepisode')set('episodes',get('episodes',[]).filter(e=>e.id!==d.id));
-  else if(op==='reset'){if(K()&&St().turns-St().last_reflect_turn>=3){try{await reflect()}catch(e){}}session=[];let k=0,n;do{n=newSid(k++*1000)}while(n===sid||LS.getItem(P+'sess.'+n));sid=n;const st=St();st.sid=sid;set('state',st);o.note='بدأت جلسة جديدة.'}
-  else if(op==='open'){if(/^\d{8}-\d{6}$/.test(d.id||'')&&LS.getItem(P+'sess.'+d.id)){if(K()&&St().turns-St().last_reflect_turn>=3){try{await reflect()}catch(e){}}sid=d.id;loadSession(sid);const st=St();st.sid=sid;set('state',st);o.note='فتحت الجلسة.'}else o.error='الجلسة غير موجودة.'}
+  else if(op==='reset'){if((K()||cfg().localUrl)&&St().turns-St().last_reflect_turn>=3){try{await reflect()}catch(e){}}session=[];let k=0,n;do{n=newSid(k++*1000)}while(n===sid||LS.getItem(P+'sess.'+n));sid=n;const st=St();st.sid=sid;set('state',st);o.note='بدأت جلسة جديدة.'}
+  else if(op==='open'){if(/^\d{8}-\d{6}$/.test(d.id||'')&&LS.getItem(P+'sess.'+d.id)){if((K()||cfg().localUrl)&&St().turns-St().last_reflect_turn>=3){try{await reflect()}catch(e){}}sid=d.id;loadSession(sid);const st=St();st.sid=sid;set('state',st);o.note='فتحت الجلسة.'}else o.error='الجلسة غير موجودة.'}
   else if(op==='delsession'){if(/^\d{8}-\d{6}$/.test(d.id||'')&&d.id!==sid){LS.removeItem(P+'sess.'+d.id);o.note='حُذفت الجلسة.'}else o.error='لا يمكن حذف الجلسة الحالية.'}
+  else if(op==='mode'){saveCfg({mode:d.id||'auto'});o.note='تم تحديث وضع العقل.'}
+  else if(op==='config'){saveCfg({localUrl:(d.localUrl||'').trim(),bridgeUrl:(d.bridgeUrl||'').trim()});o.note='تم حفظ إعدادات الاتصال.'}
   else if(op==='model'){client.model=d.id||null;const st=St();st.model=d.id||'';set('state',st);o.note='النموذج: '+(d.id||'تلقائي')}
   else if(op==='setkey'){LS.setItem(P+'key',(d.key||'').trim());client.models=[];client.model=St().model||null;try{await loadModels()}catch(e){o.error='حُفظ المفتاح، لكن تعذّر جلب النماذج: '+e.message}}
- }catch(e){if(e.message==='NOKEY'){o.error='أدخل مفتاح Gemini أولاً.';o.nokey=true}else o.error=e instanceof TypeError?'تعذّر الاتصال. تأكد من الإنترنت.':e.message}
+ }catch(e){if(e.message==='NOKEY'){o.error='أدخل مفتاح Gemini أو رابط نموذج محلي في الإعدادات.';o.nokey=true}else o.error=e instanceof TypeError?'تعذّر الاتصال. تأكد من الشبكة أو عنوان الخادم.':e.message}
  o.state=state();return o}
 const st0=St();sid=st0.sid||newSid();loadSession(sid);client.model=st0.model||null;
-window.ZeroCore={handle,state,hasKey:()=>!!K(),ready:async()=>{if(K()){try{await loadModels()}catch(e){}}},
+window.ZeroCore={handle,state,hasKey:()=>!!(K()||cfg().localUrl),ready:async()=>{if(K()){try{await loadModels()}catch(e){}}},
  exportAll:()=>{const o={};for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k.startsWith(P)&&k!==P+'key')o[k]=LS.getItem(k)}return o},
  importAll:o=>{
-  if(o&&!Object.keys(o).some(k=>k.startsWith(P))&&(o.rules||o.profile||o.sessions||o.episodes)){ // صيغة تصدير Termux
+  if(o&&!Object.keys(o).some(k=>k.startsWith(P))&&(o.rules||o.profile||o.sessions||o.episodes)){
    const w=(k,v)=>{if(v!=null)set(k,v)};w('profile',o.profile);w('rules',o.rules);w('self',o.self);w('episodes',o.episodes);w('corrections',o.corrections);
    for(const id in (o.sessions||{}))if(/^\d{8}-\d{6}$/.test(id))set('sess.'+id,o.sessions[id]);
    const st=St(),x=o.state||{};['turns','last_reflect_turn','sid'].forEach(k=>{if(x[k]!=null)st[k]=x[k]});set('state',st);return}
