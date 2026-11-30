@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Zero</title>
+<style>
+:root{--bg:#0c0e11;--sf:#14171c;--rs:#1b1f26;--line:#262b34;--tx:#ecebe6;--mut:#8a909b;--acc:#e3b55f;--onacc:#17120a;--usr:#222a36;--bad:#e5736a}
+@media(prefers-color-scheme:light){:root{--bg:#f5f3ee;--sf:#fff;--rs:#f0ede5;--line:#e2ded3;--tx:#1c1c1a;--mut:#6c7078;--acc:#9b6a14;--onacc:#fff;--usr:#e9e4d6;--bad:#c0392b}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer}
+#app{max-width:780px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;position:relative}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px}
+.lg{width:30px;height:30px;color:var(--acc)}
+.brand b{display:block;font:700 19px/1.1 system-ui,sans-serif;letter-spacing:.8px}
+.brand small{color:var(--mut);font-size:12px}
+.hbs{display:flex;gap:8px}
+.pill{background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:6px 15px;font-size:14px}
+#msgs{flex:1;overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.row{display:flex;flex-direction:column;max-width:88%}
+.row.u{align-self:flex-start}.row.z{align-self:flex-end}
+.bub{padding:11px 15px;border-radius:18px;line-height:1.95;font-size:17px;overflow-wrap:anywhere}
+.u .bub{background:var(--usr);border-bottom-right-radius:5px}
+.z .bub{background:var(--sf);border:1px solid var(--line);border-bottom-left-radius:5px}
+.acts{display:flex;gap:14px;padding:4px 6px 0}
+.acts button{background:none;border:0;color:var(--mut);font-size:12.5px;padding:2px 0}
+.acts button:active{color:var(--acc)}
+code{background:var(--rs);padding:1px 6px;border-radius:6px;font-size:.88em}
+.dots{display:inline-flex;gap:5px;padding:6px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:b 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.card{align-self:center;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;line-height:2;max-width:92%}
+.card b{color:var(--acc);font-family:system-ui,monospace;margin-left:8px}
+#welcome{margin:auto;text-align:center;padding:20px 10px}
+#welcome .lg{width:64px;height:64px}
+#welcome h1{font:700 34px system-ui,sans-serif;letter-spacing:1.5px;margin:10px 0 6px}
+#welcome p{color:var(--mut);line-height:1.9;margin-bottom:22px}
+.chips{display:flex;flex-direction:column;gap:9px;max-width:330px;margin:0 auto}
+.chip{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:right;font-size:15px}
+.chip:active{border-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:var(--tx);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center;z-index:30}
+#toast.on{opacity:1;transform:translateX(-50%)}#toast.err{background:var(--bad);color:#fff}
+#menu{display:none;margin:0 12px 6px;background:var(--sf);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#menu.on{display:block}
+#menu button{display:flex;gap:12px;align-items:baseline;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 16px;text-align:right}
+#menu button:last-child{border:0}
+#menu b{font-family:system-ui,monospace;color:var(--acc);min-width:76px;text-align:left;direction:ltr}
+#menu span{color:var(--mut);font-size:14px}
+form{display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.in{flex:1;display:flex;background:var(--sf);border:1px solid var(--line);border-radius:24px;padding:4px 6px 4px 14px}
+.in:focus-within{border-color:var(--acc)}
+textarea{flex:1;resize:none;border:0;background:none;color:var(--tx);font:inherit;font-size:17px;line-height:1.7;padding:7px 0;max-height:140px;outline:none}
+#send{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:var(--onacc);display:grid;place-items:center;flex:none}
+#send:disabled{opacity:.45}
+#send svg{width:22px;height:22px}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.sh h2{font-size:20px}
+.x{background:none;border:0;font-size:20px;color:var(--mut)}
+#stats{color:var(--mut);font-size:13.5px;margin:6px 0 14px}
+.r2{display:flex;gap:8px;flex-wrap:wrap}
+.sm{background:none;border:1px solid var(--line);border-radius:10px;padding:5px 14px;font-size:13.5px;text-decoration:none}
+.it{border-top:1px solid var(--line);padding:11px 0;font-size:15px;line-height:1.8}
+.tag{font-size:11px;border-radius:8px;padding:1px 8px;margin-left:6px;border:1px solid var(--line);color:var(--mut)}
+.tag.pending{color:var(--acc);border-color:var(--acc)}
+.ia{margin-top:6px;display:flex;gap:8px}
+.mut{color:var(--mut);font-size:14px}
+.danger{margin-top:26px;width:100%;background:none;border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:10px}
+.bye{height:100dvh;display:grid;place-items:center;text-align:center;color:var(--mut);line-height:2}
+#att{background:none;border:0;color:var(--mut);padding:0 6px;display:grid;place-items:center;align-self:flex-end;height:42px}#att svg{width:22px;height:22px}
+#prev{display:none;gap:8px;padding:8px 14px 0;overflow-x:auto}#prev.on{display:flex}
+.pf{position:relative;flex:none;height:58px;border-radius:12px;border:1px solid var(--line);background:var(--sf);display:flex;align-items:center;padding:0 12px;font-size:12px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf img{height:100%;margin:0 -12px;border-radius:11px;display:block}
+.pf .rm{position:absolute;top:2px;left:2px;background:var(--bad);color:#fff;border:0;border-radius:50%;width:18px;height:18px;font-size:10px;padding:0}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fl img{max-height:160px;max-width:100%;border-radius:12px}.fl span{background:var(--rs);border-radius:8px;padding:2px 10px;font-size:12.5px}
+select{width:100%;background:var(--rs);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;direction:ltr}
+#ebar{display:none;justify-content:space-between;align-items:center;margin:0 12px 2px;padding:7px 14px;border-radius:12px;background:var(--rs);color:var(--acc);font-size:13px}
+#ebar.on{display:flex}#ebar button{background:none;border:0;color:var(--mut);font-size:16px}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.5);visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s;z-index:20}
+#drawer.on{visibility:visible;opacity:1}
+#side{position:absolute;top:0;bottom:0;right:0;width:min(92vw,440px);background:var(--sf);border-left:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s;padding-top:env(safe-area-inset-top)}
+#drawer.on #side{transform:none}
+#side .sh{padding:14px 16px 8px}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:13.5px;color:var(--mut);white-space:nowrap}
+#tabs button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.cnt{font-size:11px;background:var(--rs);color:var(--mut);border-radius:8px;padding:0 7px;margin-right:6px}
+#tabs button.on .cnt{background:rgba(0,0,0,.18);color:inherit}
+#tb{flex:1;overflow-y:auto;padding:2px 18px calc(24px + env(safe-area-inset-bottom))}
+#tb h3{font-size:15px;color:var(--acc);margin:18px 0 6px}
+#menub{background:none;border:1px solid var(--line);border-radius:12px;width:42px;height:38px;display:grid;place-items:center;color:var(--tx);padding:0}
+#menub svg{width:22px;height:22px}
+header{gap:10px}
+#mic{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--sf);color:var(--tx);display:grid;place-items:center;flex:none;padding:0}
+#mic svg{width:22px;height:22px}
+#mic.on{background:var(--acc);color:var(--onacc);border-color:var(--acc);animation:pls 1.4s infinite}
+@keyframes pls{50%{opacity:.65}}
+#vbar{display:none;justify-content:space-between;align-items:center;margin:0 12px 2px;padding:7px 14px;border-radius:12px;background:var(--rs);color:var(--acc);font-size:13px}
+#vbar.on{display:flex}#vbar button{background:none;border:0;color:var(--mut);font:inherit}
+.chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14.5px}
+#tb input[type=range]{accent-color:var(--acc);width:100%}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11.5 21.5 20.5 10.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+<div id="app">
+ <header>
+  <button id="menub" aria-label="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="brand"><svg class="lg"><use href="#logo"/></svg><div><b>Zero</b><small id="sub">متصل</small></div></div>
+  <button class="pill" id="newb">جديد</button>
+ </header>
+ <main id="msgs">
+  <div id="welcome">
+   <svg class="lg"><use href="#logo"/></svg>
+   <h1>Zero</h1>
+  </div>
+ </main>
+ <div id="toast"></div>
+ <div id="menu"></div>
+ <div id="vbar"><span></span><button id="vstop" type="button">إيقاف</button></div>
+ <div id="ebar"><span>تعديل الرسالة: سيُحذف ما بعدها ويُجاب من جديد</span><button id="ecancel" type="button">✕</button></div>
+<div id="prev"></div><input type="file" id="file" multiple hidden accept="image/*,application/pdf,text/*,.md,.csv,.json,.py,.js,.html,.log,.xml,.yml,.yaml,.ini,.sh,.sql">
+ <form id="f"><div class="in"><button type="button" id="att" aria-label="attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5 5 0 01-7-7l8.6-8.6a3.3 3.3 0 014.7 4.7l-8.6 8.6a1.7 1.7 0 01-2.4-2.4l7.9-7.9"/></svg></button><textarea id="box" rows="1" placeholder="اكتب لـ Zero…   أو  /  للأوامر"></textarea></div>
+  <button type="button" id="mic" aria-label="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+  <button id="send" type="submit" aria-label="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+</div>
+<div id="drawer"><div id="side">
+ <div class="sh"><h2>Zero</h2><button class="x" id="close">✕</button></div>
+ <div id="tabs"></div>
+ <div id="tb"></div>
+</div></div>
+<input type="file" id="impf" hidden accept=".json">
+<div id="keym" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40;padding:20px"><div style="background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px;width:100%"><h2 style="font-size:19px;margin-bottom:8px">مفتاح API</h2><p class="mut" style="line-height:1.9;margin-bottom:12px">يُحفظ المفتاح على هذا الجهاز فقط. مفتاح Gemini المجاني من aistudio.google.com ثم Get API key.</p><input id="keyin" type="password" autocomplete="off" placeholder="الصق المفتاح هنا" style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;direction:ltr;margin-bottom:12px"><div class="r2"><button class="sm" id="keysave" style="background:var(--acc);color:var(--onacc);border:0">حفظ</button><button class="sm" id="keycancel">إلغاء</button></div></div></div>
+<script src="zerocore.js"></script>
+<script>
+const APP=!!window.ZeroCore;
+const $=s=>document.querySelector(s),msgs=$('#msgs'),box=$('#box'),send=$('#send'),menu=$('#menu');
+const WEL=$('#welcome').outerHTML;
+const CMDS=[{c:'/c',d:'صحّح آخر ردّ (اكتب التصحيح بعده)',a:1},{c:'/reflect',d:'تأمّل الجلسة الآن'},{c:'/new',d:'جلسة جديدة'},{c:'/sessions',d:'الجلسات السابقة'},{c:'/memory',d:'افتح الذاكرة'},{c:'/stop',d:'أوقف Zero'},{c:'/help',d:'اعرض الأوامر'}];
+if(APP){const i=CMDS.findIndex(c=>c.c==='/stop');if(i>=0)CMDS.splice(i,1)}
+let busy=false,tt;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>esc(t).replace(/^#{1,6}\s*(.+)$/gm,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');
+const scroll=()=>{msgs.scrollTop=msgs.scrollHeight};
+function toast(t,err){const e=$('#toast');e.textContent=t;e.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>e.className='',3200)}
+async function api(op,data={}){
+ try{if(APP){const r=await ZeroCore.handle({op,...data});if(r.nokey)setTimeout(openKey,200);return r}
+  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Zero':'1'},body:JSON.stringify({op,...data})});return await r.json()}
+ catch(e){return{error:APP?String(e.message||e):'تعذّر الاتصال. تأكد أن Zero يعمل في Termux (اكتب zero).'}}
+}
+function clearWelcome(){const w=$('#welcome');if(w)w.remove()}
+function add(role,text,files){
+ clearWelcome();const r=document.createElement('div');r.className='row '+role;
+ const b=document.createElement('div');b.className='bub';b.innerHTML=fmt(text);b.dataset.raw=text;r.appendChild(b);
+ if(files&&files.length){const fl=document.createElement('div');fl.className='fl';fl.innerHTML=files.map(f=>f.url?`<img src="${f.url}">`:`<span>📎 ${esc(f.name)}</span>`).join('');b.appendChild(fl)}
+ if(role==='z'){const a=document.createElement('div');a.className='acts';a.innerHTML='<button data-a="copy">نسخ</button><button data-a="fix">تصحيح</button>';r.appendChild(a)}else if(role==='u'){const a=document.createElement('div');a.className='acts';a.innerHTML='<button data-a="edit">تعديل</button>';r.appendChild(a);r.dataset.nf=(files||[]).length}
+ msgs.appendChild(r);scroll();return r;
+}
+function typing(){clearWelcome();const r=document.createElement('div');r.className='row z';r.innerHTML='<div class="bub"><span class="dots"><i></i><i></i><i></i></span></div>';msgs.appendChild(r);scroll();return r}
+function card(h){clearWelcome();const c=document.createElement('div');c.className='card';c.innerHTML=h;msgs.appendChild(c);scroll()}
+msgs.onclick=e=>{
+ const c=e.target.closest('.chip');if(c){box.value=c.dataset.t;box.focus();resize();return}
+ const b=e.target.closest('button[data-a]');if(!b)return;
+ if(b.dataset.a==='copy'){navigator.clipboard.writeText(b.closest('.row').querySelector('.bub').dataset.raw).then(()=>toast('تم النسخ'),()=>toast('تعذّر النسخ',1))}
+ else if(b.dataset.a==='edit')startEdit(b.closest('.row'));else{box.value='/c ';box.focus();resize();updMenu()}
+};
+// ---------- الصوت ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let vOn=false,rec=null,speaking=false,VS={};try{VS=JSON.parse(localStorage.getItem('zeroui.voice')||'{}')}catch(e){}
+const vs=()=>({pitch:1,rate:1,lang:'ar-SA',read:false,name:'',...VS}),saveV=()=>localStorage.setItem('zeroui.voice',JSON.stringify(VS));
+function clean(t){return t.replace(/```[\s\S]*?```/g,' ').replace(/https?:\/\/\S+/g,' ').replace(/[*_`#>~|]/g,'').replace(/\p{Extended_Pictographic}/gu,'').replace(/\s+/g,' ').trim()}
+function chunks(t){const out=[];let cur='';for(const s of t.split(/(?<=[.!؟?،])\s+/)){if(cur&&(cur+' '+s).length>170){out.push(cur);cur=s}else cur=cur?cur+' '+s:s}if(cur)out.push(cur);return out}
+function vUI(t){$('#vbar').className=vOn?'on':'';$('#vbar span').textContent=t||'';$('#mic').classList.toggle('on',vOn)}
+function speak(text,done){if(!('speechSynthesis' in window)){done&&done();return}
+ speechSynthesis.cancel();const parts=chunks(clean(text));if(!parts.length){done&&done();return}
+ const v=vs(),voices=speechSynthesis.getVoices();let i=0;speaking=true;if(vOn)vUI('🔊 يتكلم…');
+ const next=()=>{if(i>=parts.length||!speaking){speaking=false;done&&done();return}
+  const u=new SpeechSynthesisUtterance(parts[i++]);u.lang=v.lang;u.pitch=v.pitch;u.rate=v.rate;
+  const vo=voices.find(x=>x.name===v.name)||voices.find(x=>/^ar/i.test(x.lang));if(vo){u.voice=vo;u.lang=vo.lang}
+  u.onend=next;u.onerror=()=>{speaking=false;done&&done()};speechSynthesis.speak(u)};next()}
+const stopSpeak=()=>{speaking=false;try{speechSynthesis.cancel()}catch(e){}};
+function listen(){if(!vOn||busy)return;if(!SR){toast('متصفحك لا يدعم التعرّف على الكلام',1);vOn=false;return vUI()}
+ rec=new SR();rec.lang=vs().lang;rec.interimResults=true;rec.continuous=false;let fin='';
+ rec.onresult=e=>{let t='';for(const r of e.results){t+=r[0].transcript;if(r.isFinal)fin=t}box.value=t;resize()};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('اسمح للمتصفح باستعمال الميكروفون',1);vOn=false}else if(e.error!=='no-speech'&&e.error!=='aborted')toast('خطأ الصوت: '+e.error,1)};
+ rec.onend=()=>{if(!vOn)return vUI();const t=(fin||box.value).trim();if(t){box.value=t;fin='';$('#f').requestSubmit()}else setTimeout(listen,300)};
+ vUI('🎙 أستمع…');try{rec.start()}catch(e){}}
+function stopVoice(){vOn=false;try{rec&&rec.abort()}catch(e){}stopSpeak();vUI()}
+function afterReply(t){if(vOn)speak(t,()=>{if(vOn)listen()});else if(vs().read)speak(t)}
+$('#mic').onclick=()=>{if(vOn)return stopVoice();if(!SR)return toast('متصفحك لا يدعم التعرّف على الكلام',1);vOn=true;stopSpeak();listen()};
+$('#vstop').onclick=stopVoice;
+function usedLine(l){if(l&&l.length)card(l.map(x=>`🔧 ${esc(x.tool)} · ${esc(x.status)}`).join('<br>'))}
+function toolCard(p){return new Promise(res=>{clearWelcome();const c=document.createElement('div');c.className='card';
+ c.innerHTML=`<div>🔧 يطلب Zero: <b style="font-family:inherit;color:var(--tx)">${esc(p.desc)}</b></div><div class="r2" style="margin-top:8px"><button class="sm" data-d="1">سماح</button><button class="sm" data-d="0">رفض</button></div>`;
+ c.onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;c.querySelectorAll('button').forEach(x=>x.disabled=true);c.firstChild.insertAdjacentHTML('beforeend',b.dataset.d==='1'?' ✓':' ✗');res(b.dataset.d==='1')};
+ msgs.appendChild(c);scroll()})}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(TAB==='voice'&&$('#drawer').classList.contains('on'))drawTabs()};
+let ST=null,TAB=localStorage.getItem('zeroui.tab')||'rules';
+const none='<p class="mut">لا شيء بعد.</p>',del=i=>`<button class="sm" data-op="forget" data-id="${esc(i)}">حذف</button>`;
+const sel=(name,opts,cur)=>`<select data-sel="${name}">${opts.map(([v,t])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const item=(t,x)=>`<div class="it">${t}<div class="ia">${x}</div></div>`;
+// كل تبويب = عنصر هنا. لإضافة قسم جديد أضف عنصراً واحداً.
+const TABS=[
+ {id:'rules',label:'القواعد',n:s=>s.rules.filter(r=>r.status!=='rejected').length,html:s=>{const r=s.rules.filter(x=>x.status!=='rejected'),a=r.filter(x=>x.status==='active').length;
+  return `<p class="mut" style="margin:10px 0">${a} فعّالة · ${r.length-a} بانتظار موافقتك</p><div class="r2"><button class="sm" data-op="reflect">تأمّل الآن</button></div>`+(r.length?r.map(x=>item(`<span class="tag ${x.status}">${x.status==='active'?'فعّالة':'بانتظار موافقتك'}</span>${esc(x.text)}`,(x.status==='pending'?`<button class="sm" data-op="approve" data-id="${esc(x.id)}">اعتماد</button><button class="sm" data-op="reject" data-id="${esc(x.id)}">رفض</button>`:'')+del(x.id))).join(''):none)}},
+ {id:'facts',label:'ما يعرفه',n:s=>s.facts.length,html:s=>s.facts.length?s.facts.map(f=>item(`${esc(f.key)}: ${esc(f.value)} <span class="mut">(ثقة ${f.confidence})</span>`,del(f.key))).join(''):none},
+ {id:'views',label:'مواقفه',n:s=>s.views.length,html:s=>s.views.length?s.views.map(v=>item(esc(v.text),del(v.id))).join(''):none},
+ {id:'eps',label:'الحلقات',n:s=>(s.episodes||[]).length,html:s=>(s.episodes||[]).length?s.episodes.map(e=>item(`<span class="mut">${esc((e.ts||'').slice(0,10))}</span> ${esc(e.summary)}`,`<button class="sm" data-op="delepisode" data-id="${esc(e.id)}">حذف</button>`)).join(''):none},
+ {id:'ses',label:'الجلسات',n:s=>(s.sessions||[]).length,html:s=>'<div class="r2" style="margin-top:10px"><button class="sm" data-op="reset">جلسة جديدة</button></div>'+((s.sessions||[]).length?s.sessions.map(x=>item(`<b>${esc(x.title)}</b><div class="mut">${x.when} · ${x.n} رسالة${x.current?' · الحالية':''}`,x.current?'':`<button class="sm" data-op="open" data-id="${esc(x.id)}">فتح</button><button class="sm" data-op="delsession" data-id="${esc(x.id)}">حذف</button>`)).join(''):none)},
+ {id:'voice',label:'الصوت',html:s=>{const v=vs(),vo=('speechSynthesis' in window?speechSynthesis.getVoices():[]).slice().sort((a,b)=>(/^ar/i.test(b.lang)-/^ar/i.test(a.lang))||a.name.localeCompare(b.name));
+  return `<h3>الصوت</h3><select data-v="name"><option value="">تلقائي (عربي إن وُجد)</option>${vo.map(x=>`<option value="${esc(x.name)}"${x.name===v.name?' selected':''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select>
+  <h3>حدّة الصوت (التردد) <span class="mut" id="pv">${v.pitch}</span></h3><input type="range" data-v="pitch" min="0.5" max="2" step="0.05" value="${v.pitch}"><p class="mut">أقل = أعمق، وأعلى = أرفع. يتوقف الأثر على محرك الصوت في هاتفك.</p>
+  <h3>السرعة <span class="mut" id="rv">${v.rate}</span></h3><input type="range" data-v="rate" min="0.5" max="1.5" step="0.05" value="${v.rate}">
+  <h3>لغة التعرّف على كلامك</h3><select data-v="lang">${[['ar-SA','العربية (السعودية)'],['ar-EG','العربية (مصر)'],['ar-AE','العربية (الإمارات)'],['ar-KW','العربية (الكويت)'],['en-US','English']].map(([c,t])=>`<option value="${c}"${c===v.lang?' selected':''}>${t}</option>`).join('')}</select>
+  <label class="chk"><input type="checkbox" data-v="read"${v.read?' checked':''}> اقرأ الردود بصوت عالٍ دائماً</label>
+  <div class="r2" style="margin-top:12px"><button class="sm" data-act="vtest">جرّب الصوت</button></div>
+  <p class="mut" style="margin-top:12px">للمحادثة الصوتية اضغط زر الميكروفون بجانب الإرسال. التعرّف على الكلام في Chrome يرسل الصوت إلى خوادم Google ويحتاج إنترنت.</p>`}},
+ {id:'tools',label:'الأدوات',html:s=>{const t=s.tools;if(!t)return '<p class="mut" style="margin-top:12px">أدوات الجهاز تعمل في نسخة Termux فقط، لا في التطبيق المستقل.</p>';
+  return `<h3>التحكم بالجهاز</h3><p class="mut">عند التفعيل يستطيع Zero قراءة معلومات جهازك وملفات مجلدي Downloads وDocuments، والتحكم بأشياء محدودة (الإشعارات والحافظة والسطوع والصوت والكشّاف والموقع وفتح الروابط). الإجراءات الحساسة تطلب موافقتك في كل مرة. وهي معطّلة افتراضياً.</p>
+  <div class="r2"><button class="sm" data-op="tools" data-id="${t.enabled?'off':'on'}">${t.enabled?'إيقاف الأدوات':'تفعيل الأدوات'}</button></div>`
+  +(t.installed?'':'<p class="mut" style="color:var(--bad)">termux-api غير مثبّت، فلن تعمل الأدوات قبل تثبيته (الخطوات في README-TOOLS.txt).</p>')
+  +(t.available?'':'<p class="mut" style="color:var(--bad)">الأدوات تحتاج عقل Gemini السحابي.</p>')
+  +'<h3>سجل آخر الإجراءات</h3>'+(t.log.length?t.log.map(x=>item(`${esc(x.tool)} <span class="mut">${esc((x.ts||'').slice(11,16))} · ${esc(x.status)}</span>`,'')).join(''):none)}},
+ {id:'set',label:'الإعدادات',html:s=>{let h='';
+  if(s.mode!=null)h+='<h3>العقل</h3>'+sel('mode',[['auto','تلقائي: سحابي مع الإنترنت، ومحلي بدونه'],['local','محلي فقط (خاص، بلا إنترنت)'],['cloud','سحابي فقط']],s.mode);
+  if((s.models||[]).length)h+='<h3>النموذج</h3>'+sel('model',[['','تلقائي (يجرّب الأنسب)'],...s.models.map(m=>[m,m])],s.model)+'<p class="mut">لكل نموذج حدود مجانية مختلفة. تجد حدود حسابك في ai.dev/rate-limit</p>';
+  h+='<h3>المفتاح</h3><div class="r2"><button class="sm" data-act="key">تغيير المفتاح</button></div>';
+  h+='<h3>نقل الذاكرة</h3><div class="r2"><button class="sm" data-act="export">تصدير</button><button class="sm" data-act="import">استيراد</button></div><p class="mut">يقبل التصدير من التطبيق ومن Termux.</p>';
+  return h+(APP?'<button class="danger" data-act="wipe">مسح كل بيانات Zero من هذا الجهاز</button>':'<button class="danger" data-act="stop">إيقاف Zero</button>')}}
+];
+function drawTabs(){const s=ST;if(!s)return;const y=$('#tb').scrollTop;
+ $('#tabs').innerHTML=TABS.map(t=>`<button data-tab="${t.id}" class="${t.id===TAB?'on':''}">${t.label}${t.n?`<span class="cnt">${t.n(s)}</span>`:''}</button>`).join('');
+ $('#tb').innerHTML=(TABS.find(t=>t.id===TAB)||TABS[0]).html(s);$('#tb').scrollTop=y}
+function renderState(s){if(!s)return;ST=s;$('#sub').textContent='متصل · '+(s.provider||'');if($('#drawer').classList.contains('on'))drawTabs()}
+const openD=()=>{$('#drawer').classList.add('on');drawTabs()},closeD=()=>$('#drawer').classList.remove('on');
+$('#menub').onclick=openD;$('#close').onclick=closeD;$('#newb').onclick=()=>runCmd('/new');
+const openKey=()=>{$('#keym').style.display='flex';$('#keyin').focus()},closeKey=()=>{$('#keym').style.display='none';$('#keyin').value=''};
+$('#keycancel').onclick=closeKey;
+$('#keysave').onclick=async()=>{const k=$('#keyin').value.trim();if(!k)return;const r=await api('setkey',{key:k});if(r.error)return toast(r.error,1);closeKey();toast('تم حفظ المفتاح');renderState(r.state)};
+async function doExport(){const o=APP?ZeroCore.exportAll():await(await fetch('/export')).json(),b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='zero-memory.json';a.click()}
+$('#impf').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());
+ if(APP){ZeroCore.importAll(o);location.reload()}else{const r=await api('import',{data:o});if(r.error)return toast(r.error,1);location.reload()}}catch(x){toast('ملف غير صالح',1)}};
+async function act(a){
+ if(a==='key'){closeD();openKey()}else if(a==='export')doExport();else if(a==='import')$('#impf').click();
+ else if(a==='wipe'){if(confirm('سيُمسح كل ما يخص Zero من هذا الجهاز (الذاكرة والجلسات والمفتاح). متابعة؟')){ZeroCore.wipe();location.reload()}}
+ else if(a==='stop')runCmd('/stop');else if(a==='vtest')speak('مرحباً، أنا Zero. هذا صوتي الحالي.')}
+$('#drawer').onchange=async e=>{
+ const v=e.target.closest('[data-v]');if(v){const k=v.dataset.v;VS[k]=v.type==='checkbox'?v.checked:(v.type==='range'?+v.value:v.value);saveV();if(k==='lang'&&rec)try{rec.abort()}catch(x){}return}
+ const s=e.target.closest('select[data-sel]');if(!s)return;const r=await api(s.dataset.sel,{id:s.value});toast(r.error||r.note,!!r.error);renderState(r.state)};
+$('#drawer').addEventListener('input',e=>{const v=e.target.closest('input[data-v][type=range]');if(!v)return;VS[v.dataset.v]=+v.value;saveV();const l=document.getElementById(v.dataset.v==='pitch'?'pv':'rv');if(l)l.textContent=v.value});
+$('#drawer').onclick=async e=>{
+ if(e.target.id==='drawer')return closeD();
+ const t=e.target.closest('button[data-tab]');if(t){TAB=t.dataset.tab;localStorage.setItem('zeroui.tab',TAB);drawTabs();$('#tb').scrollTop=0;return}
+ const a=e.target.closest('button[data-act]');if(a)return act(a.dataset.act);
+ const b=e.target.closest('button[data-op]');if(!b)return;
+ b.disabled=true;if(b.dataset.op==='reflect')toast('أتأمّل الجلسة…');
+ const r=await api(b.dataset.op,{id:b.dataset.id||''});
+ if(r.error)toast(r.error,1);else if(r.note)toast(r.note);renderState(r.state);
+ if(b.dataset.op==='reset'){msgs.innerHTML=WEL;closeD()}
+ else if(b.dataset.op==='open'&&!r.error){renderHistory(r.state);closeD();scroll()}
+ else b.disabled=false;
+};
+async function runCmd(t){
+ const [c,...rest]=t.split(/\s+/),arg=rest.join(' ');
+ if(c==='/c'){if(!arg)return toast('اكتب التصحيح بعد /c',1);const r=await api('correct',{text:arg});toast(r.error||r.note,!!r.error);renderState(r.state)}
+ else if(c==='/reflect'){toast('أتأمّل الجلسة…');const r=await api('reflect');toast(r.error||r.note,!!r.error);renderState(r.state)}
+ else if(c==='/new'){const r=await api('reset');msgs.innerHTML=WEL;toast(r.note||'جلسة جديدة');renderState(r.state)}
+ else if(c==='/memory'||c==='/sessions'){TAB=c==='/sessions'?'ses':'rules';openD()}
+ else if(c==='/stop'){if(confirm('إيقاف Zero؟ لتشغيله مجدداً افتح Termux واكتب zero')){await api('shutdown');document.body.innerHTML='<div class="bye"><div>تم إيقاف Zero.<br>لتشغيله: افتح Termux واكتب <code>zero</code></div></div>'}}
+ else if(c==='/help')card(CMDS.map(x=>`<div><b>${x.c}</b>${x.d}</div>`).join(''));
+ else toast('أمر غير معروف. اكتب / لعرض الأوامر',1);
+}
+function updMenu(){
+ const v=box.value;
+ if(v[0]==='/'&&!/\s/.test(v)){const m=CMDS.filter(c=>c.c.startsWith(v));menu.innerHTML=m.map(c=>`<button type="button" data-c="${c.c}" data-a="${c.a?1:''}"><b>${c.c}</b><span>${c.d}</span></button>`).join('');menu.classList.toggle('on',m.length>0)}
+ else menu.classList.remove('on');
+}
+menu.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.a){box.value=b.dataset.c+' ';box.focus();menu.classList.remove('on')}else{box.value='';menu.classList.remove('on');runCmd(b.dataset.c)}};
+function resize(){box.style.height='auto';box.style.height=Math.min(box.scrollHeight,140)+'px'}
+box.addEventListener('input',()=>{resize();updMenu()});
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone|iPad/.test(navigator.userAgent)){e.preventDefault();$('#f').requestSubmit()}});
+$('#f').onsubmit=async e=>{
+ e.preventDefault();const t=box.value.trim();if((!t&&!pend.length)||busy)return;
+ box.value='';resize();menu.classList.remove('on');
+ if(t[0]==='/'&&!pend.length&&!editing)return runCmd(t);
+ const fs=pend;pend=[];renderPrev();
+ let op='chat',extra={};
+ if(editing){const us=[...msgs.querySelectorAll('.row.u')];extra={back:us.length-us.indexOf(editing),keep:+editing.dataset.nf>0&&!fs.length};
+  let n=editing;while(n){const nx=n.nextSibling;n.remove();n=nx}op='edit';stopEdit()}
+ busy=true;send.disabled=true;const ub=add('u',t,fs);let w=typing();
+ let r=await api(op,{text:t,files:fs.map(({name,mime,data})=>({name,mime,data})),...extra});
+ while(r.pending){w.remove();const ok=await toolCard(r.pending);w=typing();r=await api('tool',{id:r.pending.id,allow:ok})}
+ w.remove();
+ if(r.error){toast(r.error,1);if(op==='edit')renderHistory(r.state);else ub.remove();box.value=t;resize();if(vOn)setTimeout(listen,800)}
+ else{if(op==='edit')renderHistory(r.state);else{usedLine(r.tools);add('z',r.reply)}afterReply(r.reply)}
+ renderState(r.state);busy=false;send.disabled=false;box.focus();
+};
+let editing=null;
+function startEdit(row){if(busy)return;editing=row;box.value=row.querySelector('.bub').dataset.raw;resize();$('#ebar').classList.add('on');box.focus()}
+function stopEdit(){editing=null;$('#ebar').classList.remove('on')}
+$('#ecancel').onclick=()=>{stopEdit();box.value='';resize()};
+function renderHistory(s){msgs.innerHTML='';if(s.history.length)s.history.forEach(m=>add(m.role==='user'?'u':'z',m.content,(m.names||[]).map(n=>({name:n}))));else msgs.innerHTML=WEL}
+let pend=[];const prev=$('#prev'),fin=$('#file');
+$('#att').onclick=()=>fin.click();
+const b64=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result.split(',')[1]);x.readAsDataURL(f)});
+async function shrink(f){const url=URL.createObjectURL(f),im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
+ const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);const d=c.toDataURL('image/jpeg',.85);return{data:d.split(',')[1],url:d}}
+fin.onchange=async()=>{
+ for(const f of fin.files){const name=f.name,mime=f.type||'';
+  if(pend.length>=4){toast('الحد الأقصى 4 مرفقات',1);break}
+  try{
+   if(mime.startsWith('image/')){const s=await shrink(f);pend.push({name,mime:'image/jpeg',data:s.data,url:s.url})}
+   else if(mime==='application/pdf'||mime.startsWith('text/')||mime==='application/json'||/\.(txt|md|csv|json|py|js|html|log|xml|yml|yaml|ini|sh|sql)$/i.test(name)){
+    if(f.size>12e6){toast('الملف كبير جداً: '+name,1);continue}
+    pend.push({name,mime:(mime==='application/pdf'||mime==='application/json')?mime:(mime.startsWith('text/')?mime:'text/plain'),data:await b64(f)})}
+   else toast('نوع غير مدعوم: '+name+' (المدعوم: صور، PDF، نصوص)',1);
+  }catch(e){toast('تعذّرت قراءة '+name,1)}
+ }
+ fin.value='';renderPrev();
+};
+function renderPrev(){prev.className=pend.length?'on':'';prev.innerHTML=pend.map((f,i)=>`<div class="pf">${f.url?`<img src="${f.url}">`:esc(f.name)}<button class="rm" data-i="${i}" type="button">✕</button></div>`).join('')}
+prev.onclick=e=>{const b=e.target.closest('.rm');if(b){pend.splice(+b.dataset.i,1);renderPrev()}};
+(APP?ZeroCore.ready().then(()=>ZeroCore.state()):fetch('/state').then(r=>r.json())).then(s=>{renderHistory(s);renderState(s);if(APP&&!ZeroCore.hasKey())openKey()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
